@@ -26,7 +26,7 @@ export default function LoginPage() {
         .then((res) => res.json())
         .then((data) => {
           if (data?.onboardingCompleted) {
-            router.push("/chat");
+            router.push("/profile/chat");
           } else {
             router.push("/profile-setup");
           }
@@ -81,7 +81,7 @@ export default function LoginPage() {
           setSuccess("Login successful! Redirecting...");
           setTimeout(() => {
             if (profileData?.onboardingCompleted) {
-              router.push("/chat");
+              router.push("/profile/chat");
             } else {
               router.push("/profile-setup");
             }

@@ -86,7 +86,7 @@ export default function ProfileSetupPage() {
         .then((res) => res.json())
         .then((data) => {
           if (data.onboardingCompleted) {
-            router.push("/chat");
+            router.push("/profile/chat");
           }
         })
         .catch((err) => console.log(err));
@@ -362,7 +362,7 @@ export default function ProfileSetupPage() {
 
               <button
                 onClick={() => {
-                  router.push("/chat");
+                  router.push("/profile/chat");
                   router.refresh();
                 }}
                 className="w-full bg-accent hover:bg-accent-muted text-white text-xs md:text-sm font-bold py-3.5 rounded-xl transition-all shadow-md shadow-accent/15"

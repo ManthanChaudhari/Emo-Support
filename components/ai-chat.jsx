@@ -25,7 +25,7 @@ export default function AiChat() {
 
   const crisisKeywords = ["kill myself", "suicide", "self harm", "end it all", "die"];
 
-  // Fetch profile
+  // Fetch profile and message history
   useEffect(() => {
     fetch("/api/user/profile")
       .then((res) => {
@@ -34,11 +34,28 @@ export default function AiChat() {
       })
       .then((data) => {
         setProfile(data.profile);
-        setLoadingProfile(false);
       })
       .catch((err) => {
         console.error(err);
         router.push("/login");
+      });
+
+    fetch("/api/chat")
+      .then((res) => {
+        if (!res.ok) throw new Error("Could not load history");
+        return res.json();
+      })
+      .then((data) => {
+        const mapped = (data.messages || []).map((m) => ({
+          sender: m.role === "user" ? "user" : "ai",
+          text: m.content,
+        }));
+        setMessages(mapped);
+        setLoadingProfile(false);
+      })
+      .catch((err) => {
+        console.error(err);
+        setLoadingProfile(false);
       });
 
     // Randomize placeholder
@@ -51,7 +68,7 @@ export default function AiChat() {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typing]);
 
-  const handleSend = (e) => {
+  const handleSend = async (e) => {
     e.preventDefault();
     if (!input.trim() || typing) return;
 
@@ -60,39 +77,50 @@ export default function AiChat() {
     setInput("");
     setTyping(true);
 
-    // Crisis Safety Check
-    const containsCrisis = crisisKeywords.some((word) =>
-      userText.toLowerCase().includes(word)
-    );
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message: userText }),
+      });
 
-    setTimeout(() => {
+      if (!res.ok) {
+        throw new Error("Failed to send message");
+      }
+
+      const data = await res.json();
+      
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "ai",
+          text: data.reply.content,
+        },
+      ]);
+    } catch (err) {
+      console.error("Chat message send error:", err);
+      
+      // Crisis Safety Check fallback
+      const containsCrisis = crisisKeywords.some((word) =>
+        userText.toLowerCase().includes(word)
+      );
+
+      const errorText = containsCrisis
+        ? "I hear you, and I want you to be safe. Since I'm an AI companion and cannot offer clinical support or crisis intervention, please consider calling or texting 988. There are people who care and want to support you right now."
+        : "I'm having trouble connecting right now. Please try again in a moment.";
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "ai",
+          text: errorText,
+        },
+      ]);
+    } finally {
       setTyping(false);
-
-      if (containsCrisis) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            sender: "ai",
-            text: "I hear you, and I want you to be safe. Since I'm an AI companion and cannot offer clinical support or crisis intervention, please consider calling or texting 988. There are people who care and want to support you right now.",
-          },
-        ]);
-        return;
-      }
-
-      // Reflection-first response builder using profile details
-      let response = "";
-      const lowerText = userText.toLowerCase();
-
-      if (lowerText.includes("ex") || lowerText.includes("text") || lowerText.includes("reply") || lowerText.includes("distant")) {
-        response = `I hear how much weight that text or delay is carrying for you. You mentioned feeling anxious or overthinking when communication feels distant. What is the story you're telling yourself about their delay right now? And what is the actual, objective evidence for that story?`;
-      } else if (lowerText.includes("fail") || lowerText.includes("overwhelmed") || lowerText.includes("sad")) {
-        response = `It's okay to feel overwhelmed right now. Sometimes our thoughts spin in circles. You noted during setup that you hope to find more peace and become emotionally stronger. If you could take just one deep breath right now, what is one tiny thing you can control in this exact moment?`;
-      } else {
-        response = `That sounds like a lot to carry. If you step back and look at this thought with gentle curiosity, where do you think this urge or feeling is originating from? What does it need from you right now?`;
-      }
-
-      setMessages((prev) => [...prev, { sender: "ai", text: response }]);
-    }, 1800);
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -111,10 +139,9 @@ export default function AiChat() {
   }
 
   return (
-    <div className="flex flex-col h-full bg-transparent min-h-0 flex-grow">
+    <div className="flex flex-col w-full h-full bg-transparent min-h-0 flex-grow">
       
-      {/* Messages area or Empty State */}
-      <div className="flex-grow overflow-y-auto pr-1 space-y-8 mb-6 min-h-0 scrollbar-thin scrollbar-thumb-foreground/5 scroll-smooth">
+      <div className="flex-grow overflow-y-auto pr-1 mb-6 min-h-0 scrollbar-thin scrollbar-thumb-foreground/5 scroll-smooth flex flex-col">
         {messages.length === 0 ? (
           /* Calming Welcoming Empty State */
           <div className="h-full flex flex-col justify-center items-center py-12 text-center space-y-6 max-w-md mx-auto animate-fade-in">
@@ -147,8 +174,7 @@ export default function AiChat() {
             </div>
           </div>
         ) : (
-          /* Active Dialogue Bubbles */
-          <div className="space-y-8 py-2">
+          <div className="space-y-8 pt-2 pb-12 mt-auto w-full">
             {messages.map((msg, idx) => (
               <div
                 key={idx}
@@ -181,7 +207,6 @@ export default function AiChat() {
         )}
       </div>
 
-      {/* Spacious Message Composer */}
       <form onSubmit={handleSend} className="shrink-0 flex items-end gap-3 bg-secondary-bg/25 border border-foreground/5 rounded-2xl p-3 backdrop-blur-sm relative">
         <textarea
           rows="1"

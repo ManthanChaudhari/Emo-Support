@@ -11,6 +11,12 @@ export default function Home() {
   const { data: session, status } = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  React.useEffect(() => {
+    if (status === "authenticated") {
+      router.push("/profile/chat");
+    }
+  }, [status, router]);
+
   return (
     <div className="min-h-screen bg-background font-sans text-foreground selection:bg-accent/20 selection:text-white relative overflow-hidden">
       
@@ -49,9 +55,9 @@ export default function Home() {
           <div className="hidden md:flex items-center gap-4">
             {status === "authenticated" ? (
               <button
-                onClick={() => router.push("/chat")}
+                onClick={() => router.push("/profile")}
                 className="w-10 h-10 rounded-full bg-accent/15 border border-accent/30 flex items-center justify-center text-accent hover:border-accent transition-colors"
-                title="Open Chat Companion"
+                title="Open Profile"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -126,7 +132,7 @@ export default function Home() {
                 <button
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    router.push("/chat");
+                    router.push("/profile/chat");
                   }}
                   className="w-full bg-accent hover:bg-accent-muted text-white text-sm font-semibold py-2.5 rounded-xl transition-all"
                 >
@@ -181,7 +187,7 @@ export default function Home() {
 
             <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
               <button
-                onClick={() => router.push(status === "authenticated" ? "/chat" : "/login")}
+                onClick={() => router.push(status === "authenticated" ? "/profile/chat" : "/login")}
                 className="w-full sm:w-auto bg-accent hover:bg-accent-muted text-white font-semibold px-8 py-4 rounded-xl transition-all shadow-lg shadow-accent/10 hover:shadow-accent/20 text-base"
               >
                 Start Free Reflection
